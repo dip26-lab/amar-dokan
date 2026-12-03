@@ -42,24 +42,24 @@
       </p>
 
       <div class="flex items-center gap-2 ml-auto">
-        <button id="open-orders-btn" type="button" class="admin-only inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-800/90 hover:bg-emerald-700 text-emerald-100 border border-emerald-700/70 text-xs font-medium">
+        <button id="open-orders-btn" type="button" class="admin-only inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-100 border border-emerald-700 text-xs font-medium">
           <span>📋 অর্ডার লিস্ট</span>
           <span id="orders-count-badge" class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-emerald-950 font-bold text-[11px]">0</span>
         </button>
-        <button id="logout-admin-btn" type="button" class="admin-only inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs shadow-sm">
-          <span>🔒 অ্যাডমিন লগআউট</span>
+        <button id="logout-admin-btn" type="button" class="admin-only inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs">
+          <span>🔒 লগআউট</span>
         </button>
       </div>
     </div>
   </div>
 
   <!-- ADMIN CONTROL PANEL -->
-  <section id="admin-panel" class="admin-only bg-amber-50 border-b-2 border-amber-300/80 shadow-inner">
+  <section id="admin-panel" class="admin-only bg-amber-50 border-b-2 border-amber-300 shadow-inner">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 pb-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">🛠️ স্টোর ওনার কন্ট্রোল প্যানেল (Firebase Live Sync Active)</h2>
-          <p class="text-xs text-slate-600">এখানে যা পরিবর্তন করবেন তা সরাসরি Firebase-এ সেভ হবে এবং সব ডিভাইসে দেখাবে।</p>
+          <h2 class="text-lg font-bold text-slate-900">🛠️ স্টোর ওনার কন্ট্রোল প্যানেল (Firebase Sync)</h2>
+          <p class="text-xs text-slate-600">এখানে সেটিংস বা পণ্য পরিবর্তন করলে সব ডিভাইসে আপডেট হবে।</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -220,7 +220,7 @@
         </div>
       </div>
       <div class="border-t border-slate-800 mt-8 pt-6 text-center text-xs text-slate-500">
-        © ২০২৬ <span id="footer-copy-name">আমার লোকাল শপ</span> — সর্বস্বত্ব সংরক্ষিত।
+        © ২০২৬ <span id="footer-copy-name" class="cursor-pointer select-none" title="Admin Login">আমার লোকাল শপ</span> — সর্বস্বত্ব সংরক্ষিত।
       </div>
     </div>
   </footer>
@@ -357,9 +357,9 @@
       messagingSenderId: "925249574289",
       appId: "1:925249574289:web:95bfb2118981bdd5773630",
       measurementId: "G-JXEFYL5MMF"
-    };[cite: 1]
+    };
 
-    const app = initializeApp(firebaseConfig);[cite: 1]
+    const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const storeRef = ref(db, "amarDokanStoreData");
 
@@ -397,18 +397,37 @@
     let cart = [];
     let selectedCategory = "সব পণ্য";
     let searchQuery = "";
+    let isAdminLoggedIn = false;
 
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("admin") === "1") {
+    function promptAdminLogin() {
       const pass = prompt("অ্যাডমিন পাসওয়ার্ড দিন:");
+      if (pass === null) return;
       if (pass === (storeData.adminPassword || "admin123")) {
+        isAdminLoggedIn = true;
         document.body.classList.add("admin-active");
+        renderAll();
       } else {
         alert("ভুল পাসওয়ার্ড!");
       }
     }
 
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("admin") === "1") {
+      setTimeout(promptAdminLogin, 200);
+    }
+
+    // ফুটারের দোকানের নামে ৩ বার ক্লিক করলে পাসওয়ার্ড বক্স আসবে
+    let footerClicks = 0;
+    document.getElementById("footer-copy-name").addEventListener("click", () => {
+      footerClicks += 1;
+      if (footerClicks >= 3) {
+        footerClicks = 0;
+        promptAdminLogin();
+      }
+    });
+
     document.getElementById("logout-admin-btn").addEventListener("click", () => {
+      isAdminLoggedIn = false;
       document.body.classList.remove("admin-active");
     });
 
@@ -458,14 +477,19 @@
       document.getElementById("footer-whatsapp-link").href = `https://wa.me/${String(storeData.whatsapp || "").replace(/\D/g, "")}`;
       document.getElementById("orders-count-badge").textContent = storeData.orders.length;
 
-      document.getElementById("admin-store-name").value = storeData.storeName;
-      document.getElementById("admin-store-tagline").value = storeData.tagline;
-      document.getElementById("admin-whatsapp").value = storeData.whatsapp;
-      document.getElementById("admin-payment-num").value = storeData.paymentNumber;
-      document.getElementById("admin-delivery-local").value = storeData.deliveryLocal;
-      document.getElementById("admin-delivery-outside").value = storeData.deliveryOutside;
-      document.getElementById("admin-password-input").value = storeData.adminPassword || "admin123";
-      document.getElementById("admin-announcement").value = storeData.announcement;
+      // ইউজার টাইপ করার সময় ইনপুট ভ্যালু নষ্ট না করতে ফোকাস না থাকলে আপডেট করুন
+      const syncInput = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val;
+      };
+      syncInput("admin-store-name", storeData.storeName);
+      syncInput("admin-store-tagline", storeData.tagline);
+      syncInput("admin-whatsapp", storeData.whatsapp);
+      syncInput("admin-payment-num", storeData.paymentNumber);
+      syncInput("admin-delivery-local", storeData.deliveryLocal);
+      syncInput("admin-delivery-outside", storeData.deliveryOutside);
+      syncInput("admin-password-input", storeData.adminPassword || "admin123");
+      syncInput("admin-announcement", storeData.announcement);
     }
 
     function renderCategories() {
@@ -609,7 +633,6 @@
 
     document.querySelectorAll('input[name="deliveryZone"]').forEach(r => r.addEventListener("change", renderCart));
 
-    // Admin settings sync
     const adminMap = {
       "admin-store-name": "storeName",
       "admin-store-tagline": "tagline",
@@ -633,7 +656,6 @@
       }
     });
 
-    // Product CRUD
     const prodModal = document.getElementById("product-modal");
     document.getElementById("add-product-modal-btn").addEventListener("click", () => {
       document.getElementById("product-modal-title").textContent = "নতুন পণ্য যোগ করুন";
@@ -679,7 +701,6 @@
       prodModal.classList.add("hidden");
     });
 
-    // Checkout & WhatsApp
     function buildOrderSummaryText() {
       const name = document.getElementById("cust-name").value.trim();
       const phone = document.getElementById("cust-phone").value.trim();
@@ -730,7 +751,6 @@
       window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
     });
 
-    // Orders Log Modal
     const ordersModal = document.getElementById("orders-log-modal");
     document.getElementById("open-orders-btn").addEventListener("click", () => {
       document.getElementById("orders-log-body").innerHTML = storeData.orders.length
@@ -752,7 +772,6 @@
       ordersModal.classList.add("hidden");
     });
 
-    // Search
     const handleSearch = (val) => { searchQuery = val; renderProducts(); };
     document.getElementById("search-input-desktop").addEventListener("input", (e) => handleSearch(e.target.value));
     document.getElementById("search-input-mobile").addEventListener("input", (e) => handleSearch(e.target.value));
